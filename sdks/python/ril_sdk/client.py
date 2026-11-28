@@ -82,8 +82,13 @@ def _tests(raw: dict[str, Any]) -> list[RilTestCase]:
 
 
 class RilClient:
-    def __init__(self, bin_path: str = "ril"):
-        self.bin_path = bin_path
+    def __init__(self, bin_path: str | None = None):
+        # Support explicit bin_path or RIL_BIN env var, with auto-download fallback
+        if bin_path is None and os.environ.get("RIL_BIN") is None:
+            from .bootstrap import ensure_ril_binary
+            self.bin_path = ensure_ril_binary()
+        else:
+            self.bin_path = bin_path or os.environ.get("RIL_BIN", "ril")
 
     def _run(self, args: list[str]) -> subprocess.CompletedProcess[str]:
         try:

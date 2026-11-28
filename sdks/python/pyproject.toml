@@ -4,11 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "retvest-ril"
-version = "0.3.0"
+version = "0.3.1"
 description = "Zero-dependency Python SDK for the RIL (Retvest Intent Language) verifier CLI"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 dependencies = []
+
+[project.scripts]
+ril = "ril_sdk.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/retvest/RIL"

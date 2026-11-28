@@ -15,6 +15,8 @@ export class RilError extends Error {
 }
 
 export { RilDeniedError, RilApprovalRequiredError, governTool, wrapTools } from "./agent.mjs";
+export { ensureRilBinary, RilBootstrapError, detectTarget } from "./bootstrap.mjs";
+import { ensureRilBinary as _ensureRilBinary } from "./bootstrap.mjs";
 
 // ASN.1 SubjectPublicKeyInfo prefix for a raw Ed25519 public key.
 const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
@@ -25,7 +27,12 @@ function asDiagnostics(raw) {
 
 export class RilClient {
   constructor(opts = {}) {
-    this.bin = opts.bin ?? process.env.RIL_BIN ?? "ril";
+    // Support explicit bin or RIL_BIN env var, with auto-download fallback
+    if (!opts.bin && !process.env.RIL_BIN) {
+      this.bin = _ensureRilBinary();
+    } else {
+      this.bin = opts.bin ?? process.env.RIL_BIN ?? "ril";
+    }
   }
 
   #run(args) {
