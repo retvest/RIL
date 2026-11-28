@@ -1,5 +1,6 @@
 """retvest-ril: zero-dependency Python SDK for the `ril` CLI."""
 from .agent import RilApprovalRequiredError, RilDeniedError, RilToolGuard, ril_govern
+from .bootstrap import RilBootstrapError, ensure_ril_binary
 from .client import (
     RilCheckResult,
     RilClient,
@@ -9,7 +10,7 @@ from .client import (
     RilTestResult,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 __all__ = [
     "RilClient",
     "RilError",
@@ -21,5 +22,7 @@ __all__ = [
     "RilApprovalRequiredError",
     "ril_govern",
     "RilToolGuard",
+    "ensure_ril_binary",
+    "RilBootstrapError",
     "__version__",
 ]

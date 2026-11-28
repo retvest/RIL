@@ -44,7 +44,7 @@ export interface RilTestResult {
   raw: Record<string, unknown>;
 }
 export interface RilClientOptions {
-  /** Path to the `ril` binary. Defaults to $RIL_BIN, then `ril` on PATH. */
+  /** Path to the `ril` binary. Defaults to auto-download with SHA-256 verification, $RIL_BIN, or `ril` on PATH. */
   bin?: string;
 }
 export class RilError extends Error {
@@ -53,6 +53,17 @@ export class RilError extends Error {
   stderr: string;
   status: number | null;
 }
+export class RilBootstrapError extends Error {
+  constructor(message: string);
+}
+export interface EnsureRilBinaryOptions {
+  autoDownload?: boolean;
+}
+/**
+ * Resolve the `ril` binary path with auto-download and SHA-256 verification.
+ * Downloads from GitHub releases if not found locally.
+ */
+export function ensureRilBinary(explicitBin?: string | null, options?: EnsureRilBinaryOptions): string;
 export interface RilEvaluateOptions {
   actor?: string;
   resource?: string;
