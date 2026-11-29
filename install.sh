@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-VERSION="${RIL_VERSION:-0.2.1}"
+VERSION="${RIL_VERSION:-0.4.0}"
 INSTALL_DIR="${RIL_INSTALL_DIR:-$HOME/.local/bin}"
 REPO="retvest/ril"
 
