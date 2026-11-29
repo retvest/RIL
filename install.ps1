@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$Version = if ($env:RIL_VERSION) { $env:RIL_VERSION } else { "0.2.1" }
+$Version = if ($env:RIL_VERSION) { $env:RIL_VERSION } else { "0.4.0" }
 $InstallDir = if ($env:RIL_INSTALL_DIR) { $env:RIL_INSTALL_DIR } else { Join-Path $HOME ".local\bin" }
 $Repo = "retvest/ril"
 $Archive = "ril-$Version-x86_64-pc-windows-gnu.zip"
