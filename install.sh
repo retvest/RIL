@@ -62,6 +62,25 @@ install -m 0755 "${TMPDIR_INSTALL}/ril" "${INSTALL_DIR}/ril"
 
 echo ""
 echo "Installed ril to ${INSTALL_DIR}/ril"
+# Ensure ril is immediately runnable in new shells (and current PATH when possible)
+for LINK_DIR in /opt/homebrew/bin /usr/local/bin; do
+  if [ -d "$LINK_DIR" ] && [ -w "$LINK_DIR" ] && [ "$LINK_DIR" != "$INSTALL_DIR" ]; then
+    ln -sf "${INSTALL_DIR}/ril" "${LINK_DIR}/ril" 2>/dev/null && break || true
+  fi
+done
+case ":${PATH}:" in
+  *":${INSTALL_DIR}:"*) ;;
+  *)
+    for RC in "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.profile"; do
+      if [ -f "$RC" ] && ! grep -q "$INSTALL_DIR" "$RC" 2>/dev/null; then
+        printf '\nexport PATH="%s:$PATH"\n' "$INSTALL_DIR" >> "$RC"
+        echo "Added ${INSTALL_DIR} to ${RC}"
+        break
+      fi
+    done
+    ;;
+esac
+
 "${INSTALL_DIR}/ril" --version || true
 case ":${PATH}:" in
   *":${INSTALL_DIR}:"*) ;;

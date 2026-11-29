@@ -1,6 +1,6 @@
 {
   "name": "@retvest/ril",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Zero-dependency Node SDK for the RIL (Retvest Intent Language) verifier CLI",
   "license": "Apache-2.0",
   "type": "module",
