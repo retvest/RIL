@@ -1,8 +1,8 @@
 $ErrorActionPreference = "Stop"
 
-$Version = if ($env:RIL_VERSION) { $env:RIL_VERSION } else { "0.4.0" }
+$Version = if ($env:RIL_VERSION) { $env:RIL_VERSION } else { (Invoke-RestMethod "https://api.github.com/repos/retvest/RIL/releases/latest").tag_name.TrimStart("v") }
 $InstallDir = if ($env:RIL_INSTALL_DIR) { $env:RIL_INSTALL_DIR } else { Join-Path $HOME ".local\bin" }
-$Repo = "retvest/ril"
+$Repo = "retvest/RIL"
 $Archive = "ril-$Version-x86_64-pc-windows-gnu.zip"
 $BaseUrl = "https://github.com/$Repo/releases/download/v$Version"
 

@@ -1,0 +1,16 @@
+name: Rule idea
+description: Something you want the seatbelt to stop (or ask about) by default.
+title: "Rule: "
+labels: [rule-idea]
+body:
+  - type: textarea
+    id: rule
+    attributes:
+      label: What should agents never do (or ask before doing)?
+      placeholder: Agents never run migrations against a database whose URL contains "prod".
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why, and what happened if you have a story
