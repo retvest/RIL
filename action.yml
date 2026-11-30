@@ -14,9 +14,9 @@ inputs:
     required: false
     default: ""
   version:
-    description: "RIL release version to install, such as 0.4.2, or latest."
+    description: "RIL release version to install (pinned; set latest to follow releases)."
     required: false
-    default: "latest"
+    default: "0.4.2"
 
 outputs:
   digest:
