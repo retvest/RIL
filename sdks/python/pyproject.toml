@@ -16,7 +16,7 @@ ril = "ril_sdk.cli:main"
 [project.urls]
 Homepage = "https://github.com/retvest/RIL"
 Repository = "https://github.com/retvest/RIL"
-Documentation = "https://github.com/retvest/RIL/blob/main/docs/RIL-SPEC-0.3.md"
+Documentation = "https://github.com/retvest/RIL/blob/main/docs/RIL-SPEC-0.4.md"
 
 [tool.setuptools]
 packages = ["ril_sdk"]
