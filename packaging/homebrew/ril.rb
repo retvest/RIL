@@ -1,24 +1,24 @@
 class Ril < Formula
   desc "Seatbelt for AI coding agents: checks every tool call against plain-English laws"
   homepage "https://github.com/retvest/RIL"
-  version "0.4.2"
+  version "0.4.3"
   license :cannot_represent
 
   on_macos do
     on_arm do
       url "https://github.com/retvest/RIL/releases/download/v#{version}/ril-#{version}-aarch64-apple-darwin.tar.gz"
-      sha256 "b8e44a06ae5b9ede85171597a1e094c6689be7652153a8aa63cc13b27b1cd16e"
+      sha256 "820c75fe1fd13817ef1e211d076cda20367d26faecb9498dd5bf271b868c1e25"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/retvest/RIL/releases/download/v#{version}/ril-#{version}-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "54f9ca7df20648467f7c57c796373892661fd137eaf43cefe0754e4f1ac81381"
+      sha256 "63f63ded1263db6dcba69db84b9dafe9e34b4cff9b4a00fb1e123f7d69671487"
     end
     on_intel do
       url "https://github.com/retvest/RIL/releases/download/v#{version}/ril-#{version}-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "21ee37aba325c34cfe9bd91b138cae511072c99834ac85e67e4327ad06bd3057"
+      sha256 "79f9f33d63c69fb2d3b1afb720faa8068fc20f9fb3e111dea98d35aca6344868"
     end
   end
 

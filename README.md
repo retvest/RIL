@@ -38,6 +38,8 @@ $ ril seatbelt log
 
 Changed your mind? `ril seatbelt uninstall`. Nothing else on your machine is touched.
 
+Upgrading? Install the new release and run `ril seatbelt install` again. Rules you never edited are updated to the new release's rules; rules you edited stay as they are, and the new starter rules are saved next to them as `~/.ril/seatbelt/starter-laws.ril` for you to compare.
+
 ## What it stops out of the box
 
 | Your agent tries to… | RIL |
@@ -46,7 +48,7 @@ Changed your mind? `ril seatbelt uninstall`. Nothing else on your machine is tou
 | `git push --force`, `git reset --hard`, `git clean -f`, delete branches | **Blocks** |
 | `rm -rf` your home folder, the root or the project (`-fr`, `-r -f`, `--recursive`, `$HOME`, `*`…) | **Blocks** |
 | Write to `~/.ssh`, `~/.aws`, `~/.netrc`, `~/.gnupg` | **Blocks** |
-| Turn the seatbelt off or edit its own rules | **Blocks** |
+| Turn the seatbelt off or edit its own rules (reading them is fine) | **Blocks** |
 | `git push`, `npm publish`, `docker push`, deploys, `DROP TABLE` | **Asks you first** |
 | Everything else (`ls`, `npm test`, edits in your project…) | Allowed, and logged |
 
