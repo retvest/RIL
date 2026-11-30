@@ -81,7 +81,7 @@ test("bootstrap: happy path download, verify SHA-256, extract to cache, second c
 
     // Use detectTarget to create platform-appropriate archive name
     const target = detectTarget();
-    const archiveName = `ril-0.4.0-${target}.tar.gz`;
+    const archiveName = `ril-0.4.1-${target}.tar.gz`;
     const archivePath = join(serverDir, archiveName);
     createTestArchive(archivePath);
 
@@ -101,7 +101,7 @@ test("bootstrap: happy path download, verify SHA-256, extract to cache, second c
       // Override environment variables and limit PATH to system binaries only
       const oldEnv = { ...process.env };
       process.env.RIL_CACHE_DIR = cacheDir;
-      process.env.RIL_VERSION = "0.4.0";
+      process.env.RIL_VERSION = "0.4.1";
       process.env.RIL_DOWNLOAD_BASE_URL = serverUrl;
       process.env.PATH = "/usr/bin:/bin"; // Keep only system binaries (curl, tar) but not user bins
       delete process.env.RIL_BIN;
@@ -141,7 +141,7 @@ test("bootstrap: tampered SHA-256 rejected cleanly, no cached binary", async () 
 
     // Use detectTarget to create platform-appropriate archive name
     const target = detectTarget();
-    const archiveName = `ril-0.4.0-${target}.tar.gz`;
+    const archiveName = `ril-0.4.1-${target}.tar.gz`;
     const archivePath = join(serverDir, archiveName);
     createTestArchive(archivePath);
 
@@ -161,7 +161,7 @@ test("bootstrap: tampered SHA-256 rejected cleanly, no cached binary", async () 
     try {
       const oldEnv = { ...process.env };
       process.env.RIL_CACHE_DIR = cacheDir;
-      process.env.RIL_VERSION = "0.4.0";
+      process.env.RIL_VERSION = "0.4.1";
       process.env.RIL_DOWNLOAD_BASE_URL = serverUrl;
       process.env.PATH = "/usr/bin:/bin"; // Keep only system binaries
       delete process.env.RIL_BIN;
@@ -175,7 +175,7 @@ test("bootstrap: tampered SHA-256 rejected cleanly, no cached binary", async () 
         );
 
         // Verify no binary was cached (use detectTarget for cache path check)
-        const cachePath = join(cacheDir, "ril", "v0.4.0", target, "ril");
+        const cachePath = join(cacheDir, "ril", "v0.4.1", target, "ril");
         assert.ok(!existsSync(cachePath), "Binary should not be cached after checksum failure");
 
       } finally {
@@ -198,7 +198,7 @@ test("bootstrap: missing checksum entry raises RilBootstrapError", () => {
   try {
     const oldEnv = { ...process.env };
     process.env.RIL_CACHE_DIR = cacheDir;
-    process.env.RIL_VERSION = "0.4.0";
+    process.env.RIL_VERSION = "0.4.1";
     process.env.RIL_DOWNLOAD_BASE_URL = "http://localhost:9999/nonexistent";
     process.env.PATH = "/usr/bin:/bin"; // Keep only system binaries
     delete process.env.RIL_BIN;
@@ -226,7 +226,7 @@ test("bootstrap: RIL_NO_AUTO_DOWNLOAD=1 refuses to download", () => {
     const oldEnv = { ...process.env };
     process.env.RIL_CACHE_DIR = cacheDir;
     process.env.RIL_NO_AUTO_DOWNLOAD = "1";
-    process.env.RIL_VERSION = "0.4.0";
+    process.env.RIL_VERSION = "0.4.1";
     process.env.PATH = "/usr/bin:/bin"; // Keep only system binaries
     delete process.env.RIL_BIN;
 
