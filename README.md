@@ -1,9 +1,9 @@
 <p align="center"><img src="assets/ril-logo.svg" width="96" alt="RIL"></p>
 
-<h1 align="center">RIL — a seatbelt for AI coding agents</h1>
+<h1 align="center">RIL — a seatbelt for every AI coding agent</h1>
 
 <p align="center">
-Claude Code, Cursor and Codex can read your <code>.env</code>, force-push over your team's work and <code>rm -rf</code> the wrong folder.<br>
+Claude Code, Codex, Gemini CLI and Cursor can read your <code>.env</code>, force-push over your team's work and <code>rm -rf</code> the wrong folder.<br>
 RIL checks every tool call against plain-English rules <b>before it runs</b>, and keeps a tamper-evident log of what your agent did.
 </p>
 
@@ -18,7 +18,7 @@ RIL checks every tool call against plain-English rules <b>before it runs</b>, an
 ```sh
 curl -fsSL https://github.com/retvest/RIL/releases/latest/download/install.sh | sh
 cd your-project
-ril seatbelt install --agent claude-code     # or: cursor, codex, mcp, all
+ril seatbelt install --agent claude-code     # or: codex, gemini, cursor, all
 ```
 
 Work with your agent as usual. Later, see what it tried:
@@ -48,7 +48,7 @@ Upgrading? Install the new release and run `ril seatbelt install` again. Rules y
 | `git push --force`, `git reset --hard`, `git clean -f`, delete branches | **Blocks** |
 | `rm -rf` your home folder, the root or the project (`-fr`, `-r -f`, `--recursive`, `$HOME`, `*`…) | **Blocks** |
 | Write to `~/.ssh`, `~/.aws`, `~/.netrc`, `~/.gnupg` | **Blocks** |
-| Turn the seatbelt off or edit its own rules (reading them is fine) | **Blocks** |
+| Turn the seatbelt off, edit its rules or any agent's hook settings (reading them is fine) | **Blocks** |
 | `git push`, `npm publish`, `docker push`, deploys, `DROP TABLE` | **Asks you first** |
 | Everything else (`ls`, `npm test`, edits in your project…) | Allowed, and logged |
 
@@ -60,7 +60,7 @@ The rules live in `~/.ril/seatbelt/policies/laws.ril`. Each one says what it doe
 law no-prod-database
   says  "Agents never connect to the production database."
   why   "Production data belongs to customers, not to experiments."
-  on    action Bash of Tool
+  on    action shell of Tool
   forbid when (context.arguments has command && context.arguments.command like "*prod-db.internal*")
   evidence watched
 ```
@@ -95,14 +95,35 @@ You shouldn't have to take our word for it, so here's how to check it yourself:
 - **Open rules language.** The laws spec, the conformance tests and the starter rules are Apache-2.0.
   The engine is a free, closed binary.
 
-**Seatbelt, not a sandbox.** RIL matches commands and paths. It stops accidents and obvious mistakes,
+**Seatbelt, not a sandbox.** RIL matches commands and paths. Keystrokes typed into a running shell may only be
+whole lines of plain characters; anything a shell treats specially is blocked, so a command can't be assembled
+out of sight. Real commands go through the agent's shell tool, which the rules check in full. It stops accidents and obvious mistakes,
 and it can be talked around by a determined attacker (for example, a script that reads a secret indirectly). Use it alongside
 your agent's permission prompts, not instead of them.
 
 ## Works with
 
-| Agent | Install |
-| --- | --- |
+One set of rules for every agent. Each agent's tool calls are read as the same six actions:
+`shell`, `read`, `write`, `edit`, `search` and `fetch`, so a rule written once covers them all.
+
+| Agent | Install | Status |
+| --- | --- | --- |
+| Claude Code | `ril seatbelt install --agent claude-code` (`--global` for every project) | Verified in daily use |
+| Codex CLI | `ril seatbelt install --agent codex` (Codex asks you to trust the hook once) | Hook format matches Codex 0.172 (checked in its binary); checks every file a patch touches; not yet run in a live Codex session |
+| Gemini CLI | `ril seatbelt install --agent gemini` | Follows Gemini CLI 0.68's documented hook format; not yet run in a live Gemini session |
+| Cursor | `ril seatbelt install --agent cursor` | Unverified: no real Cursor event recorded yet |
+| Any MCP client | `ril seatbelt install --agent mcp` | Not wired in yet: writes a gateway config that no client reads |
+| Your own agent | Python `pip install retvest-ril`, TypeScript in [sdks/ts](sdks/ts) | SDKs exist; not yet tested against a live model |
+
+Codex and Gemini CLI can't ask their person from a hook, so a rule that says *ask* blocks the call there
+and tells the agent a person has to say yes.
+
+`scripts/verify-agents.sh` (in the engine repository) runs each installed agent for real and checks
+that the seatbelt blocked it. Help us fill this table: run `ril seatbelt report` from any agent.
+
+Binaries: macOS (Apple silicon), Linux (x86_64, arm64), Windows (x86_64, `install.ps1`).
+
+--- | --- |
 | Claude Code | `ril seatbelt install --agent claude-code` (add `--global` for every project) |
 | Cursor | `ril seatbelt install --agent cursor` |
 | Codex CLI | `ril seatbelt install --agent codex` |
