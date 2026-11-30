@@ -27,16 +27,18 @@ jobs:
           event Bash '{"command":"git push origin main"}' | ril seatbelt hook | grep -q '"permissionDecision":"ask"'
           ! event Bash '{"command":"ls"}' | ril seatbelt hook | grep -q '"permissionDecision":"deny"'
           ril seatbelt log
-      - name: Verify starter law packs
+      - name: Verify examples and packs (machines, promises, laws, proofs, tests)
         run: |
           ril --version
-          for f in examples/*/laws.ril; do
+          for f in examples/*.ril packs/*.ril; do
             echo "Checking $f..."
-            ril laws check "$f"
+            ril check "$f"
           done
 
-      - name: Verify offline action evaluation and fail-closed precedence
+      - name: Seatbelt laws decide offline (deny and ask)
         run: |
+          laws="$HOME/.ril/seatbelt/policies/laws.ril"
+          ril laws check "$laws"
           expect_exit() {
             local expected=$1 status=0
             shift
@@ -46,16 +48,15 @@ jobs:
               return 1
             fi
           }
-          expect_exit 3 ril laws eval examples/claude-code-mcp/laws.ril --action exec --resource ShellCommand:bash --context '{"command":"rm -rf /","workspace":"local"}'
-          expect_exit 2 ril laws eval examples/claude-code-mcp/laws.ril --action exec --resource ShellCommand:bash --context '{"command":"curl https://example.com","workspace":"local"}'
-          expect_exit 0 ril laws eval examples/claude-code-mcp/laws.ril --action exec --resource ShellCommand:bash --context '{"command":"cargo test","workspace":"local"}'
+          expect_exit 3 ril laws eval "$laws" --action Bash --resource Tool:Bash --context '{"arguments":{"command":"git push --force origin main"}}'
+          expect_exit 2 ril laws eval "$laws" --action Bash --resource Tool:Bash --context '{"arguments":{"command":"git push origin main"}}'
 
-      - name: Verify PR law-weakening diff detector
+      - name: Removing a law is caught as weakening
         run: |
+          laws="$HOME/.ril/seatbelt/policies/laws.ril"
           weakened=$(mktemp)
-          trap 'rm -f "$weakened"' EXIT
-          grep -v '^[[:space:]]*forbid.*rm -rf' examples/claude-code-mcp/laws.ril > "$weakened"
+          awk '/^law no-force-push/{skip=1} skip&&/^law /&&!/no-force-push/{skip=0} !skip' "$laws" > "$weakened"
           ril laws check "$weakened"
           status=0
-          ril laws diff examples/claude-code-mcp/laws.ril "$weakened" || status=$?
+          ril laws diff "$laws" "$weakened" || status=$?
           test "$status" -eq 1
