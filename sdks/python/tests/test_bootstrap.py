@@ -29,7 +29,7 @@ class TestBootstrap(unittest.TestCase):
         test_bin_path.chmod(0o755)
 
         # Create tar.gz containing the test binary
-        archive_name = "ril-0.4.0-x86_64-unknown-linux-gnu.tar.gz"
+        archive_name = "ril-0.4.1-x86_64-unknown-linux-gnu.tar.gz"
         archive_path = Path(cls.server_dir) / archive_name
         with tarfile.open(archive_path, "w:gz") as tar:
             tar.add(test_bin_path, arcname="ril")
@@ -48,7 +48,7 @@ class TestBootstrap(unittest.TestCase):
         cls.tampered_checksums_path.write_text(f"{tampered_sha256}  {archive_name}\n")
 
         # Create a tar.gz with a path traversal attempt
-        evil_archive_name = "ril-0.4.0-evil.tar.gz"
+        evil_archive_name = "ril-0.4.1-evil.tar.gz"
         evil_archive_path = Path(cls.server_dir) / evil_archive_name
         evil_bin_path = Path(cls.server_dir) / "evil"
         evil_bin_path.write_bytes(b"#!/bin/sh\necho 'evil'\n")
@@ -102,7 +102,7 @@ class TestBootstrap(unittest.TestCase):
     def test_happy_path_download_and_cache(self):
         """Happy path: download, verify SHA-256, extract to cache, second call hits cache."""
         os.environ["RIL_CACHE_DIR"] = self.cache_dir
-        os.environ["RIL_VERSION"] = "0.4.0"
+        os.environ["RIL_VERSION"] = "0.4.1"
         os.environ["RIL_DOWNLOAD_BASE_URL"] = self.server_url
 
         # Temporarily override detect_target to match our test archive
@@ -134,7 +134,7 @@ class TestBootstrap(unittest.TestCase):
     def test_tampered_checksum_rejected(self):
         """Tampered SHA-256: 1-byte mismatch raises RilBootstrapError, leaves no cached binary."""
         os.environ["RIL_CACHE_DIR"] = self.cache_dir
-        os.environ["RIL_VERSION"] = "0.4.0"
+        os.environ["RIL_VERSION"] = "0.4.1"
         os.environ["RIL_DOWNLOAD_BASE_URL"] = self.server_url
 
         # Override detect_target
@@ -154,7 +154,7 @@ class TestBootstrap(unittest.TestCase):
             self.assertIn("SHA-256 mismatch", str(ctx.exception))
 
             # Verify no binary was cached
-            cache_path = Path(self.cache_dir) / "ril" / "v0.4.0" / "x86_64-unknown-linux-gnu" / "ril"
+            cache_path = Path(self.cache_dir) / "ril" / "v0.4.1" / "x86_64-unknown-linux-gnu" / "ril"
             self.assertFalse(cache_path.exists(), "Binary should not be cached after checksum failure")
 
         finally:
@@ -165,7 +165,7 @@ class TestBootstrap(unittest.TestCase):
     def test_missing_checksum_entry(self):
         """Missing checksum entry in SHA256SUMS.txt raises RilBootstrapError."""
         os.environ["RIL_CACHE_DIR"] = self.cache_dir
-        os.environ["RIL_VERSION"] = "0.4.0"
+        os.environ["RIL_VERSION"] = "0.4.1"
         os.environ["RIL_DOWNLOAD_BASE_URL"] = self.server_url
 
         import ril_sdk.bootstrap as bootstrap_module
@@ -184,7 +184,7 @@ class TestBootstrap(unittest.TestCase):
         """RIL_NO_AUTO_DOWNLOAD=1 refuses to download when binary is missing."""
         os.environ["RIL_CACHE_DIR"] = self.cache_dir
         os.environ["RIL_NO_AUTO_DOWNLOAD"] = "1"
-        os.environ["RIL_VERSION"] = "0.4.0"
+        os.environ["RIL_VERSION"] = "0.4.1"
 
         import ril_sdk.bootstrap as bootstrap_module
         original_detect = bootstrap_module.detect_target
