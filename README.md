@@ -1,151 +1,326 @@
-<p align="center"><img src="assets/ril-logo.svg" alt="RIL by Retvest" width="280" /></p>
-
 # RIL
 
-**The open policy language, formal verifier, and tamper-evident control plane for AI agents.**
+**The open standard for proving and governing what AI does.**
 
-Write one `.ril` file to specify finite-state machines (`machine`), bounded runtime contracts (`promise`), authorization/budget rules (`law`), algebraic invariants (`proof`), and inline `test` blocks — verify it in **~6 ms** (`ril check`), prevent PR policy weakening (`ril laws diff` & `extends`), migrate from AWS Cedar / `CODEOWNERS` / MCP in one command (`ril import`), generate typed Rust & TypeScript guards (`ril codegen`), and ship Ed25519-signed EU AI Act / SOC 2 / ISO 42001 compliance bundles (`ril audit-pack`).
+Simple laws first, proofs when you need them.
 
-[Try RIL in your browser](https://retvest.com/developers/#ril-playground) ·
-[Download v0.3.1](https://github.com/retvest/RIL/releases/tag/v0.3.1) ·
-[PyPI (`pip install retvest-ril`)](https://pypi.org/project/retvest-ril/) ·
-[Read RIL 0.3 Spec](docs/RIL-SPEC-0.3.md)
+---
 
-## 10-Second Example: State Machine + Law + Inline Test
+## Start with Simple Laws (10 Seconds)
 
 ```ril
-ril "Payment Settlement" version 3
-
-machine settlement-flow
-  states Pending, Committed, Fulfilled, Breached
-  initial Pending
-  terminal Fulfilled, Breached
-  var approvals: int(0..3) = 0
-  var frozen: bool = false
-  transition approve: Pending -> Pending when !frozen && approvals < 3 set approvals = approvals + 1
-  transition commit: Pending -> Committed when !frozen && approvals >= 2
-  transition fulfill: Committed -> Fulfilled when !frozen
-  transition breach: Committed -> Breached set frozen = true
-  invariant quorum-before-commit: state == Committed => approvals >= 2
-  eventually reaches-terminal: state == Fulfilled || state == Breached
+ril "Simple Read Access" version 1
 
 law allow-public-read
   says "Agents may read public docs unless suspended."
-  why  "Read-only access to public documents is safe for active principals."
+  why  "Read-only access to public documents is safe."
   on action read of Doc
   permit when resource.public == true
   forbid when principal.suspended == true
 
-test suspended-user-is-denied
+test active-reads-public
+  for "allow-public-read"
+  principal User::"alice" { suspended: false }
+  resource Doc::"readme" { public: true }
+  expect allow
+
+test suspended-denied
   for "allow-public-read"
   principal User::"mallory" { suspended: true }
   resource Doc::"readme" { public: true }
   expect deny
 ```
 
-Run `ril check` — RIL exhaustively model-checks reachable states, deadlocks, invariants, liveness, algebraic proofs, and inline tests (printing the shortest counterexample trace if anything breaks).
+**Verify instantly:**
+```sh
+ril check laws.ril  # checks laws + tests
+```
 
-## Remove one rule. Watch the PR check fail.
+---
 
-This file-access policy denies a credentials read. The proposed version drops
-that deny rule. RIL flags the change before it can pass a required CI check.
-
-[![RIL playground showing allow, hold, deny, and a failed policy check](assets/ril-policy-demo.gif)](https://retvest.com/developers/#ril-playground)
-
-Open the [original policy](examples/file-access/laws.ril) and the
-[proposed policy](examples/file-access/weakened.ril). The only policy change
-is the removed `forbid` line.
+## Install (One Command)
 
 ```sh
-ril laws diff examples/file-access/laws.ril examples/file-access/weakened.ril
+# macOS / Linux (one-line, verifies SHA-256):
+curl -fsSL https://github.com/retvest/RIL/releases/latest/download/install.sh | sh
+
+# Or via pip (Python SDK + ril binary):
+pip install retvest-ril
+
+# Install seatbelt for Claude Code, Cursor, Codex, or MCP:
+ril seatbelt install --agent claude-code
+ril seatbelt install --agent cursor
+ril seatbelt install --agent codex
+ril seatbelt install --agent mcp
+ril seatbelt install --agent all  # All agents
 ```
 
-```text
-WEAKENED protect-files: removed or altered Forbid rule
-BLOCKED: one or more laws were removed or weakened (owner approval required).
+Release binaries are pre-built and verified against `SHA256SUMS.txt` (see [SECURITY.md](SECURITY.md)).
+
+---
+
+## AI Agent Integration
+
+### TypeScript (npm: `@retvest/ril`)
+
+```typescript
+import { RilClient, governTool } from "@retvest/ril";
+
+async function readDoc(docId: string) {
+  return await fetch(`/api/docs/${docId}`).then((r) => r.json());
+}
+
+const client = new RilClient();
+const governedReadDoc = governTool(readDoc, {
+  client,
+  lawFile: "laws.ril",
+  action: "read",
+  actor: 'Agent::"assistant"',
+  onAsk: async (decision) => await promptHuman(decision),
+});
+
+await governedReadDoc("secret-123"); // Throws RilDeniedError if forbidden
 ```
 
-The command exits with code `1`. You can also layer org baselines with `extends "org-baseline.ril"` — RIL mathematically proves child policies can only tighten, never loosen, parent laws or machine invariants.
-
-## Quickstart
-
-### 1. Install
-
-- **Python standalone (SDK + `ril` CLI):**
-  ```sh
-  pip install retvest-ril
-  ril --version
-  ```
-  *(Automatically downloads, SHA-256 verifies against `SHA256SUMS.txt`, and caches the matching native binary on first run; set `RIL_NO_AUTO_DOWNLOAD=1` for air-gapped environments.)*
-- **Direct native binaries:** Download from [v0.3.1][release] (macOS arm64; cross-platform archives on [v0.2.1](https://github.com/retvest/RIL/releases/tag/v0.2.1)) and verify against [SHA256SUMS.txt][checksums].
-
-### 2. Core Workflows
-
-```sh
-# Scaffold an enterprise starter pack and formally verify it
-ril new --pack quorum-settlement --out settlement.ril
-ril check settlement.ril
-
-# Migrate existing AWS Cedar, CODEOWNERS, or MCP configs with auto-generated parity tests
-ril import --from cedar policy.cedar --out migrated.ril
-ril check migrated.ril
-
-# Generate zero-dependency typed Rust or TypeScript runtime state machines
-ril codegen examples/settlement.ril --lang rust --out settlement.rs
-ril codegen examples/settlement.ril --lang ts   --out settlement.ts
-
-# Generate and independently verify an EU AI Act / SOC 2 / ISO 42001 compliance bundle
-ril audit-pack examples/settlement.ril --framework all --out audit.json --markdown audit.md
-ril verify-audit-pack audit.json
-
-# Launch the zero-dependency local interactive playground (http://127.0.0.1:8787)
-node playground/server.mjs
-```
-
-### 3. Govern AI Agent Tools in 5 Lines
-
-**Python (`pip install retvest-ril`)** — works with sync & `async def` tools (OpenAI Agents SDK, Anthropic Tool Use, LangGraph):
+### Python (PyPI: `retvest-ril`, module `ril_sdk`)
 
 ```python
 from ril_sdk import RilClient, ril_govern
 
 client = RilClient()
 
-@ril_govern(client, "settlement.ril", action="read", actor='Agent::"assistant"')
-async def read_doc(doc_id: str) -> str:
-    return f"content:{doc_id}"
+@ril_govern(client, "laws.ril", "execute_code", actor="Agent::ai")
+def run_code(code: str):
+    exec(code)
+
+run_code("rm -rf /")  # Raises RilDeniedError
 ```
 
-**TypeScript / Node ([sdks/ts](sdks/ts/))** — works with plain tool handlers & Vercel AI SDK `{ execute }` objects:
+---
 
-```js
-import { RilClient, wrapTools } from "./sdks/ts/src/index.mjs";
+## When You Need Formal Guarantees
 
-const client = new RilClient();
-const tools = wrapTools({ readDoc }, { client, lawFile: "settlement.ril" });
+Add **state machines**, **bounded promises**, and **algebraic proofs**:
+
+```ril
+ril "Settlement with Formal Guarantees" version 1
+
+machine settlement
+  states Pending, Committed, Settled
+  initial Pending
+  terminal Settled
+  var approved: bool = false
+  transition approve: Pending -> Pending when !approved set approved = true
+  transition commit: Pending -> Committed when approved
+  transition settle: Committed -> Settled
+  invariant no-commit-without-approval: state == Committed => approved
+  eventually reaches-settled: state == Settled
+
+promise settle-within-deadline
+  says "Every transfer settles within 30 seconds."
+  why  "Financial operations need bounded completion."
+  for  "settle_transfer"
+  requires "approved"
+  ensures  "settled"
+  invariant "no_double_spend"
+  within 30s
+  on_breach freeze
+
+law require-treasurer
+  says "Only treasurers may settle transfers."
+  why  "Financial operations are restricted by role."
+  on action settle of Transfer
+  permit when principal.role == "treasurer"
+  forbid when principal.suspended == true
+
+proof forbid-wins
+  proves "require-treasurer"
+  for_all permit: bool, ask: bool
+  assert verdict(permit, ask, true) == deny
+
+test treasurer-can-settle
+  for "require-treasurer"
+  principal User::"alice" { role: "treasurer", suspended: false }
+  resource Transfer::"t1" { amount: 1000 }
+  expect allow
 ```
 
-## Integrations, Packs & Specs
+**What RIL verifies:**
+- ✅ State machine: safety invariants, deadlock freedom, liveness
+- ✅ Promise: runtime obligation tracking with bounded deadlines
+- ✅ Law: fail-closed authorization at every tool call
+- ✅ Proof: algebraic properties (forbid always denies)
+- ✅ All tests pass across 3 evaluators
 
-| Surface | Start here |
-| --- | --- |
-| Specification & Conformance | [RIL 0.3 Spec](docs/RIL-SPEC-0.3.md) · [LAWS-SPEC.md](LAWS-SPEC.md) · [11-Vector Conformance Suite](conformance/) |
-| Enterprise Packs | [Quorum Settlement](packs/quorum-settlement.ril) · [PR Deploy Safety](packs/pr-deploy-safety.ril) · [PII Audit Access](packs/pii-audit-access.ril) |
-| AI Agent SDKs | [Python SDK (`retvest-ril`)](sdks/python/) · [TypeScript SDK (`@retvest/ril`)](sdks/ts/) |
-| Interactive Playground & Benchmarks | [Local Playground](playground/) · [Reproducible Benchmarks](benchmarks/) |
-| Coding Agents & CI | [Claude Code](examples/claude-code-mcp/) · [GitHub Action](action.yml) · [Homebrew Formula](packaging/homebrew/ril.rb) |
-| Language Starters | [Rust + Kani](examples/rust-kani/) · [Python FastAPI](examples/python-fastapi/) · [TypeScript Next.js](examples/typescript-nextjs/) |
+---
+
+## 30-Second Quickstart
+
+```sh
+# 1. See the full RIL grammar (~600 tokens, ideal for humans & AI agents):
+ril spec
+
+# 2. Verify machines, promises, laws, proofs, and tests:
+ril check examples/settlement.ril
+
+# 3. Generate enterprise packs with built-in laws:
+ril new --pack quorum-settlement --out settlement.ril
+ril check settlement.ril
+
+# 4. Import existing Cedar policies or CODEOWNERS:
+ril import --from cedar policy.cedar --out laws.ril
+ril import --from codeowners CODEOWNERS --out laws.ril
+
+# 5. Generate zero-dependency Rust or TypeScript runtime guards:
+ril codegen laws.ril --lang rust --out laws.rs
+ril codegen laws.ril --lang ts --out laws.ts
+
+# 6. Run compliance audit pack (EU AI Act, SOC 2, ISO/IEC 42001):
+ril audit-pack laws.ril --framework all --out audit.json --markdown audit.md
+ril verify-audit-pack audit.json
+
+# 7. Run live editor diagnostics (VS Code / Cursor / Neovim):
+ril lsp
+
+# 8. Run local interactive playground:
+node playground/server.mjs
+# Open http://localhost:3000
+```
+
+---
+
+## Enterprise Packs (Pre-Built, Audited Governance)
+
+```sh
+# Quorum settlement (2-of-3 approval, state machine verified)
+ril new --pack quorum-settlement
+
+# PII audit and access controls (PII governance policy pack)
+ril new --pack pii-audit-access
+
+# PR and deploy safety gates (CI/CD governance)
+ril new --pack pr-deploy-safety
+```
+
+Each pack includes:
+- Complete `machine` with verified invariants
+- `promise` blocks with bounded deadlines
+- `law` blocks with inline `test` coverage
+- `proof` blocks for critical properties
+- Evidence for `ril audit-pack`, which maps to EU AI Act, SOC 2, and ISO/IEC 42001
+
+---
+
+## Multi-Agent Seatbelt (Fail-Closed Hook)
+
+**What it is:** A tool-call hook that enforces `laws.ril` BEFORE file writes reach disk.
+
+**What it does:**
+- Intercepts Edit/Write tool calls from Claude Code, Cursor, Codex, MCP servers
+- Evaluates every write against your laws
+- Blocks `forbid` violations, requests approval for `ask` rules
+- Logs every decision to tamper-evident audit ledger
+
+**What it is NOT:**
+- NOT an OS container or kernel sandbox (it's a hook inside the agent process)
+- NOT protection against shell escapes or native modules
+- NOT a static analyzer (enforces laws, not code quality)
+
+**Install:**
+```sh
+ril seatbelt install --agent claude-code
+ril seatbelt install --agent all  # Claude Code, Cursor, Codex, MCP
+```
+
+---
+
+## Documentation & Specifications
+
+- [**RIL 0.4 Complete Specification**](docs/RIL-SPEC-0.4.md) — Unified language, verification, and receipt standard (laws, tests, machines, promises, proofs)
+- [Conformance Suite](conformance/README.md) — 11 cross-engine compatibility vectors
+- [60-Second Governance Quickstart](docs/QUICKSTART.md) — Govern Claude Code and verify receipts
+- [DESIGN.md](docs/DESIGN.md) — Architecture and design principles
+- [RECOVERY.md](docs/RECOVERY.md) — Durable fleet state enrollment and cold restore
+- [SECURITY.md](SECURITY.md) — Vulnerability reporting, verification, and trust boundaries
+
+---
+
+## Honest Limits & Trust
+
+### What RIL Proves (and How)
+
+✅ **Authorization laws are fail-closed:** Every `forbid` dominates; errors apply the rule (never weaken it)  
+✅ **State machines are deadlock-free:** BFS model checking explores all reachable states  
+✅ **Promises are deadline-bounded:** Runtime guard tracks `requires`/`ensures`/`invariant` and fires `on_breach`  
+✅ **Proofs are verified:** `ril check` verifies `proof` blocks directly over their finite/boolean domain; `ril laws prove --emit-proofs <dir>` also emits `.tla`, `.lean`, and `.bend` proof artifacts for external verification  
+✅ **Receipts are tamper-evident:** Ed25519 signatures, offline verifiable, deterministic replay  
+✅ **Audit packs are re-derivable:** Cryptographically signed, mapped to EU AI Act / SOC 2 / ISO/IEC 42001  
+
+### What RIL Does NOT Prove
+
+❌ **Seatbelt is not a sandbox:** It's a fail-closed hook, not an OS container. Shell escapes can bypass it.  
+❌ **Machine verification is bounded:** Only covers declared state space, not arbitrary heap code.  
+❌ **Promises don't verify implementation:** They track obligations at runtime, not prove the code is correct.  
+❌ **Audit packs are not automatic certification:** They provide verifiable evidence for auditors, not legal judgment.  
+❌ **Attribute schemas are planned:** Typos in unreferenced attributes are caught via tests and runtime errors (fail-closed).  
+❌ **Coverage is explicit:** RIL only sees actions that pass through it; absence of record ≠ "nothing happened".  
+
+**Trust model:** RIL proves what it verifies, within stated bounds. Read [docs/RIL-SPEC-0.4.md](docs/RIL-SPEC-0.4.md) §9 for complete honest boundaries.
+
+**Verification:** Every RIL release includes SHA-256 checksums (`SHA256SUMS.txt`) and Ed25519-signed receipts. Conformance suite (`conformance/`) is the normative compatibility definition.
+
+---
+
+## Performance
+
+Measured with `node benchmarks/bench.mjs` (30 iterations after 3 warmups, wall-clock including process start) on an Apple M5 Pro, 30 November 2026:
+
+- **`ril check examples/settlement.ril`** (full parse + BFS model check + proofs + inline tests): 13.9 ms median, 14.7 ms p95
+- **`ril check packs/quorum-settlement.ril`:** 13.8 ms median
+- **`ril codegen examples/settlement.ril --lang rust`:** 13.3 ms median
+- **`ril audit-pack examples/settlement.ril`:** 13.4 ms median
+
+Run `node benchmarks/bench.mjs` on your own hardware; see [benchmarks/README.md](benchmarks/README.md).
+
+---
+
+## Examples
+
+- [examples/settlement.ril](examples/settlement.ril) — Payment settlement with machine-checked quorum
+- [examples/ai_promises_laws_proofs.ril](examples/ai_promises_laws_proofs.ril) — Complete formal verification example
+- [packs/quorum-settlement.ril](packs/quorum-settlement.ril) — Enterprise 2-of-3 approval pack
+- [packs/pii-audit-access.ril](packs/pii-audit-access.ril) — PII governance policy pack (not a GDPR/CCPA certification)
+- [packs/pr-deploy-safety.ril](packs/pr-deploy-safety.ril) — CI/CD safety gates
+
+---
+
+## GitHub Action & CI/CD
+
+Non-weakening PR gate:
+
+```yaml
+- uses: retvest/ril@v1
+  with:
+    command: check
+    fail-on-weakening: true
+```
+
+See [action.yml](action.yml) for full CI/CD integration.
+
+---
+
+## Contributing
+
+RIL is open for contributions under Apache-2.0 license (specification, conformance suite, reference evaluator). See [docs/RIL-SPEC-0.4.md](docs/RIL-SPEC-0.4.md) for normative reference.
+
+**Report issues:** https://github.com/retvest/RIL/issues  
+**Discuss:** https://github.com/retvest/RIL/discussions
+
+---
+
+*The first prototype (237,000 lines of Python and Rust) was retired on 13 November 2026 and remains in git history.*
 
 ## Licensing
 
-| Component | License |
-| --- | --- |
-| Native engine (`ril` and `ril.exe`), including the reference evaluator, model checker, prover, and verifier | Proprietary, closed source and free of charge under the [Retvest Free Binary License](BINARY-LICENSE.txt) |
-| [Language specifications](docs/RIL-SPEC-0.3.md) & [LAWS-SPEC.md](LAWS-SPEC.md), [11-case conformance suite](conformance/), [starter & enterprise packs](packs/), [Python & TypeScript SDKs](sdks/), [playground](playground/), [benchmarks](benchmarks/), [editor grammar](editors/), and installer scripts ([shell](install.sh) and [PowerShell](install.ps1)) | [Apache-2.0 (Part II of LICENSE)](LICENSE) |
-
-Retvest is an independent, non-commercial software project. See
-[CONTRIBUTING.md](CONTRIBUTING.md) to contribute a starter policy, conformance
-case, or editor integration.
-
-[release]: https://github.com/retvest/RIL/releases/tag/v0.3.1
-[checksums]: https://github.com/retvest/RIL/releases/download/v0.3.1/SHA256SUMS.txt
+- **Specification, conformance suite, examples, packs, SDKs, playground, and installers:** Apache-2.0 (`LICENSE`).
+- **Pre-built `ril` engine binaries:** Retvest Binary License (`BINARY-LICENSE.txt`).
