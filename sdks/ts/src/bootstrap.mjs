@@ -12,7 +12,7 @@ export class RilBootstrapError extends Error {
   }
 }
 
-const RIL_DEFAULT_VERSION = "0.4.2";
+const RIL_DEFAULT_VERSION = "0.4.3";
 const RIL_DEFAULT_REPO = "retvest/RIL";
 
 export function detectTarget() {
