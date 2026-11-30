@@ -1,0 +1,38 @@
+name: Seatbelt made a wrong call
+description: It blocked something safe, or let something dangerous through. `ril seatbelt report` fills this in for you.
+title: "Seatbelt: "
+labels: [seatbelt]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - It blocked something safe
+        - It let something dangerous through
+        - It asked when it shouldn't (or didn't ask when it should)
+        - Install or setup problem
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened
+      description: The command or file the agent used, with any secrets removed, and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ril --version
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options: [Claude Code, Cursor, Codex, MCP client, Other]
+  - type: input
+    id: os
+    attributes:
+      label: OS and chip
+      placeholder: macOS 26 Apple silicon / Ubuntu 24.04 x86_64
