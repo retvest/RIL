@@ -7,18 +7,18 @@ class Ril < Formula
   on_macos do
     on_arm do
       url "https://github.com/retvest/RIL/releases/download/v#{version}/ril-#{version}-aarch64-apple-darwin.tar.gz"
-      sha256 "78dfbd8c34c86c2d5317deabc5fb6b0766e549bb61c62735d4280697bef38ca7"
+      sha256 "22b726bebaf416bbaa7db05a6020a92b331c88009cf873db1203b7e87ccd67aa"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/retvest/RIL/releases/download/v#{version}/ril-#{version}-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "fbaa5ba5a148d6e8c469ba1f302b0974c7049e2ef6aab962fd40f6378961a3bc"
+      sha256 "12d3b0b687fbe0ce4121343f9353093eb849318ca5561cf19c06bc175e36aa5f"
     end
     on_intel do
       url "https://github.com/retvest/RIL/releases/download/v#{version}/ril-#{version}-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "657a02cccb866f1542bdc8c7af2f7dca8c131bdc523437c358f2c7a5e0b70f74"
+      sha256 "c4ba7155335a6abe00e7ac9c8dddd7b2b2b6cd0279757e4dc097d2ba50efd40c"
     end
   end
 
