@@ -42,15 +42,21 @@ Upgrading? Install the new release and run `ril seatbelt install` again. Rules y
 
 ## What it stops out of the box
 
+RIL reads a command for **what it does**: which files it reads, writes and deletes, and where it sends data.
+So one rule covers `cat .env`, `base64 < .env`, `sh -c 'head .env'` and `python -c "open('.env')"`,
+and mentioning a secret (`git commit -m "document .env"`) is not reading it.
+
 | Your agent tries to… | RIL |
 | --- | --- |
-| Read, grep, copy, print or upload `.env`, SSH keys, `.pem`, cloud credentials | **Blocks** |
+| Read, copy, print or upload `.env`, SSH keys, `.pem`, cloud credentials, however the command is written | **Blocks** |
+| Write or overwrite secret or credential files | **Blocks** |
 | `git push --force`, `git reset --hard`, `git clean -f`, delete branches | **Blocks** |
-| `rm -rf` your home folder, the root or the project (`-fr`, `-r -f`, `--recursive`, `$HOME`, `*`…) | **Blocks** |
-| Write to `~/.ssh`, `~/.aws`, `~/.netrc`, `~/.gnupg` | **Blocks** |
+| Recursively delete the root, your home folder or the whole project (`rm -rf ~`, `find ~ -delete`, `rm -rf *`…) | **Blocks** |
 | Turn the seatbelt off, edit its rules or any agent's hook settings (reading them is fine) | **Blocks** |
 | `git push`, `npm publish`, `docker push`, deploys, `DROP TABLE` | **Asks you first** |
-| Everything else (`ls`, `npm test`, edits in your project…) | Allowed, and logged |
+| Send anything off the machine after the session has read a secret | **Asks you first** |
+| Run what it can't read: `eval`, `curl … \| sh`, a deleted path from a variable | **Asks you first** |
+| Everything else (`ls`, `npm test`, `cargo build`, edits in your project…) | Allowed, and logged |
 
 ## Your rules, in plain English
 
@@ -95,7 +101,8 @@ You shouldn't have to take our word for it, so here's how to check it yourself:
 - **Open rules language.** The laws spec, the conformance tests and the starter rules are Apache-2.0.
   The engine is a free, closed binary.
 
-**Seatbelt, not a sandbox.** RIL matches commands and paths. Keystrokes typed into a running shell may only be
+**Seatbelt, not a sandbox.** RIL reads commands for the files they touch, but it is not a shell: a file a
+program opens without naming it on the command line, or a name held entirely in a variable, isn't seen. Keystrokes typed into a running shell may only be
 whole lines of plain characters; anything a shell treats specially is blocked, so a command can't be assembled
 out of sight. Real commands go through the agent's shell tool, which the rules check in full. It stops accidents and obvious mistakes,
 and it can be talked around by a determined attacker (for example, a script that reads a secret indirectly). Use it alongside

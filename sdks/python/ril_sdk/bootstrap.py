@@ -18,7 +18,7 @@ class RilBootstrapError(RuntimeError):
     """Failed to bootstrap the ril binary."""
 
 
-RIL_DEFAULT_VERSION = "0.4.4"
+RIL_DEFAULT_VERSION = "0.5.0"
 RIL_DEFAULT_REPO = "retvest/RIL"
 
 
