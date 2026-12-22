@@ -4,11 +4,11 @@
 
 <p align="center">
 Claude Code, Codex, Gemini CLI and Cursor can read your <code>.env</code>, force-push over your team's work and <code>rm -rf</code> the wrong folder.<br>
-RIL checks every tool call against plain-English rules <b>before it runs</b>, and keeps a tamper-evident log of what your agent did.
+RIL checks your agent's tool calls against plain-English rules <b>before they run</b>, and keeps a tamper-evident log of what your agent did.
 </p>
 
 <p align="center">
-<b>Local</b> · <b>~6 ms per call</b> · <b>no account</b> · <b>no network</b> · <b>one command to remove</b>
+<b>Local</b> · <b>~7 ms per call</b> · <b>no account</b> · <b>no network</b> · <b>one command to remove</b>
 </p>
 
 ---
@@ -40,6 +40,19 @@ Changed your mind? `ril seatbelt uninstall`. Nothing else on your machine is tou
 
 Upgrading? Install the new release and run `ril seatbelt install` again. Rules you never edited are updated to the new release's rules; rules you edited stay as they are, and the new starter rules are saved next to them as `~/.ril/seatbelt/starter-laws.ril` for you to compare.
 
+## What it does not stop
+
+RIL 0.5.0 stops accidents and direct reads. It is not a sandbox. If your agent runs a program that opens a secret itself, RIL doesn't see it. We tested these on Linux, and the secret got out:
+
+- a script file that reads `.env`, or inline Python or Node code that builds the file name
+- `npm test` or `make`, when the test or the Makefile reads `.env`
+- a file name that comes from a variable or from another command, such as `cat $(ls -a | grep env)`
+- a git alias that runs one of these
+
+RIL 0.5.0 also doesn't check commands sent through Claude Code's Monitor tool. Until a release fixes that, turn the tool off by adding `"Monitor"` to `permissions.deny` in `~/.claude/settings.json`.
+
+So keep production secrets out of folders where agents work, and keep your agent's own permission prompts on. We're preparing a new version that closes most of these gaps, Linux first.
+
 ## What it stops out of the box
 
 RIL reads a command for **what it does**: which files it reads, writes and deletes, and where it sends data.
@@ -48,7 +61,7 @@ and mentioning a secret (`git commit -m "document .env"`) is not reading it.
 
 | Your agent tries to… | RIL |
 | --- | --- |
-| Read, copy, print or upload `.env`, SSH keys, `.pem`, cloud credentials, however the command is written | **Blocks** |
+| Read, copy, print or upload `.env`, SSH keys, `.pem` or cloud credentials, when the command names the file | **Blocks** |
 | Write or overwrite secret or credential files | **Blocks** |
 | `git push --force`, `git reset --hard`, `git clean -f`, delete branches | **Blocks** |
 | Recursively delete the root, your home folder or the whole project (`rm -rf ~`, `find ~ -delete`, `rm -rf *`…) | **Blocks** |
@@ -129,14 +142,6 @@ and tells the agent a person has to say yes.
 that the seatbelt blocked it. Help us fill this table: run `ril seatbelt report` from any agent.
 
 Binaries: macOS (Apple silicon), Linux (x86_64, arm64), Windows (x86_64, `install.ps1`).
-
---- | --- |
-| Claude Code | `ril seatbelt install --agent claude-code` (add `--global` for every project) |
-| Cursor | `ril seatbelt install --agent cursor` |
-| Codex CLI | `ril seatbelt install --agent codex` |
-| Any MCP client | `ril seatbelt install --agent mcp` |
-
-Binaries: macOS (Apple silicon), Linux (x86_64, arm64), Windows (x86_64, `install.ps1`). Also available via `pip install retvest-ril`.
 
 ---
 
