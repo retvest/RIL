@@ -1,9 +1,8 @@
 name: Release Smoke Tests
 
+# Started by hand. Every release is installed and checked on our own machines before it is published.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   verify:
