@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert';
 import { request } from 'node:http';
 import { createPlaygroundServer } from './server.mjs';
 
-const rilBin = process.env.RIL_BIN || '/Users/clifordprince/Retvest/servers/retvest-ril/ril-core/target/release/ril';
+const rilBin = process.env.RIL_BIN || 'ril';
 
 let server;
 let baseUrl;

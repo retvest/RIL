@@ -35,7 +35,7 @@ Build and run the playground in Docker with 1 command:
 
 ```bash
 # Build the image (from repository root)
-cd /Users/clifordprince/Retvest/servers/retvest-ril
+cd RIL   # the folder you cloned
 docker build -f playground/Dockerfile -t ril-playground .
 
 # Run the container
