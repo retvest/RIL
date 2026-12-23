@@ -4,7 +4,7 @@
 
 Do not open a public issue for vulnerabilities. Email **security@retvest.com** with subject prefix `[VULN]`.
 
-**Target response timeline:** Initial acknowledgment within 72 hours; security advisory and patch within 30 days for critical vulnerabilities.
+We aim to reply within 72 hours.
 
 ## Scope
 
@@ -41,11 +41,12 @@ proof runs under `.ril_runs/` or `/private/tmp`.
 RIL releases include `SHA256SUMS.txt` for binary integrity verification:
 
 ```sh
-# Download release
-curl -LO https://github.com/retvest/RIL/releases/latest/download/ril-darwin-aarch64
-
-# Download checksums
-curl -LO https://github.com/retvest/RIL/releases/latest/download/SHA256SUMS.txt
+# Download one release's archive and its checksums. Pick the version and your platform:
+# aarch64-apple-darwin, x86_64-unknown-linux-gnu or aarch64-unknown-linux-gnu (.tar.gz),
+# or x86_64-pc-windows-gnu (.zip).
+V=0.5.0
+curl -LO https://github.com/retvest/RIL/releases/download/v$V/ril-$V-aarch64-apple-darwin.tar.gz
+curl -LO https://github.com/retvest/RIL/releases/download/v$V/SHA256SUMS.txt
 
 # Verify (macOS/Linux)
 shasum -a 256 --ignore-missing -c SHA256SUMS.txt

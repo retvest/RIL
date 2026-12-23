@@ -1,10 +1,12 @@
 # RIL Interactive Playground
 
-**Production-hardened, zero-dependency interactive playground** for writing RIL v3 policies with live formal model checking, proof verification, counterexample traces, state machine codegen, AWS Cedar/CODEOWNERS/MCP import, and EU AI Act/SOC 2/ISO 42001 audit pack generation — all powered by the real `ril` binary!
+**Zero-dependency interactive playground** for writing RIL v3 policies with live formal model checking, proof verification, counterexample traces, state machine codegen, AWS Cedar/CODEOWNERS/MCP import, and EU AI Act/SOC 2/ISO 42001 audit pack generation — all powered by the real `ril` binary!
 
-**Ready for public hosting** with per-IP rate limiting, strict execution timeouts, security headers, and Docker deployment!
+It has per-IP rate limiting, strict execution timeouts, security headers, and Docker deployment!
 
 ## 🚀 Quick Start
+
+No build step required.
 
 ### Local Development
 
@@ -23,7 +25,7 @@ The server binds to `127.0.0.1:8787` by default. Configure with environment vari
 PORT=3000 node playground/server.mjs
 
 # Allow additional hosts (for production deployment)
-RIL_ALLOWED_HOSTS=localhost,127.0.0.1,play.ril-lang.org node playground/server.mjs
+RIL_ALLOWED_HOSTS=localhost,127.0.0.1,play.example.com node playground/server.mjs
 
 # Set custom rate limit (default: 30 requests per 60 seconds)
 RIL_RATE_LIMIT=100 node playground/server.mjs
@@ -40,7 +42,7 @@ docker build -f playground/Dockerfile -t ril-playground .
 
 # Run the container
 docker run -p 8787:8787 \
-  -e RIL_ALLOWED_HOSTS=localhost,127.0.0.1,play.ril-lang.org \
+  -e RIL_ALLOWED_HOSTS=localhost,127.0.0.1,play.example.com \
   -e RIL_RATE_LIMIT=100 \
   ril-playground
 
@@ -105,7 +107,7 @@ RIL_BIN=/path/to/ril node --test playground/test.mjs
 4. **PII Audit Access** — PII access and audit pack with taint tracking and redaction
 5. **Cedar Sample** — Sample AWS Cedar policy ready for 1-click import into RIL
 
-## 🛡️ Security (Production-Hardened)
+## 🛡️ Security
 
 - **Rate Limiting**: Per-IP rate limiter (default: 30 requests per 60s) with automatic stale entry cleanup
 - **Execution Limits**: Strict 5-second timeout and 1 MB max buffer on all `ril` executions
@@ -172,10 +174,6 @@ All 18 tests run against the **real `ril` binary** (no mocks):
 16. **Invalid `Host` header returns HTTP 400**
 17. Server setup on random port
 18. Server teardown
-
-## 🌐 Browser Compatibility
-
-Works in all modern browsers (Chrome, Firefox, Safari, Edge). No build step required!
 
 ## 📄 License
 

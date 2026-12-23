@@ -19,7 +19,7 @@ Each benchmark runs 30 iterations (after 3 warmup runs) and reports median + p95
 1. **`ril check examples/settlement.ril`** — Full parse + model checker + prover + inline tests
 2. **`ril check packs/quorum-settlement.ril`** — Enterprise pack verification
 3. **`ril codegen examples/settlement.ril --lang rust`** — Rust code generation
-4. **`ril audit-pack examples/settlement.ril`** — Compliance audit (SOC2/ISO/GDPR/HIPAA)
+4. **`ril audit-pack examples/settlement.ril`** — Compliance audit (EU AI Act/SOC 2/ISO 42001)
 
 ## Hardware Metadata
 
@@ -31,6 +31,8 @@ The suite prints exact hardware metadata before each run:
 - Binary size in MB
 
 ## Example Output
+
+The numbers below only show the layout of the output.
 
 ```
 RIL Reproducible Benchmark Suite

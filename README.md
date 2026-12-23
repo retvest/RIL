@@ -8,7 +8,7 @@ RIL checks your agent's tool calls against plain-English rules <b>before they ru
 </p>
 
 <p align="center">
-<b>Local</b> · <b>~7 ms per call</b> · <b>no account</b> · <b>no network</b> · <b>one command to remove</b>
+<b>Local</b> · <b>no account</b> · <b>works with no network</b> · <b>one command to remove</b>
 </p>
 
 ---
@@ -46,12 +46,21 @@ RIL 0.5.0 stops accidents and direct reads. It is not a sandbox. If your agent r
 
 - a script file that reads `.env`, or inline Python or Node code that builds the file name
 - `npm test` or `make`, when the test or the Makefile reads `.env`
-- a file name that comes from a variable or from another command, such as `cat $(ls -a | grep env)`
+- a file name that is built, or comes from a variable or from another command, such as `cat $(ls -a | grep env)`
 - a git alias that runs one of these
+
+These are not stopped in 0.5.0 either:
+
+- deleting the whole `~/.ril` or `.claude` folder (`rm -rf ~/.ril`, `rm -rf .claude`), which removes the seatbelt
+- deploy and publish commands other than the ones that ask. The ones that ask are `git push`, `npm publish`, `cargo publish`, `docker push`, `kubectl apply`, `terraform apply`, `wrangler deploy`, `wrangler pages deploy`, `fly deploy` and `vercel --prod`. Other publish, deploy and destroy commands, such as `yarn publish`, `vercel deploy --prod`, `netlify deploy --prod`, `firebase deploy`, `terraform destroy` or `kubectl delete`, run without a question
+- sending data off the machine after a script read a secret, which RIL does not notice
+- `DROP TABLE` or `TRUNCATE` inside a `.sql` file
+
+`git push origin +main` and `git push origin --delete` ask first. They are not blocked.
 
 RIL 0.5.0 also doesn't check commands sent through Claude Code's Monitor tool. Until a release fixes that, turn the tool off by adding `"Monitor"` to `permissions.deny` in `~/.claude/settings.json`.
 
-So keep production secrets out of folders where agents work, and keep your agent's own permission prompts on. We're preparing a new version that closes most of these gaps, Linux first.
+So keep production secrets out of folders where agents work, and keep your agent's own permission prompts on. We are working on closing more of these gaps in a future release.
 
 ## What it stops out of the box
 
@@ -62,14 +71,17 @@ and mentioning a secret (`git commit -m "document .env"`) is not reading it.
 | Your agent tries to… | RIL |
 | --- | --- |
 | Read, copy, print or upload `.env`, SSH keys, `.pem` or cloud credentials, when the command names the file | **Blocks** |
-| Write or overwrite secret or credential files | **Blocks** |
-| `git push --force`, `git reset --hard`, `git clean -f`, delete branches | **Blocks** |
+| Write or overwrite secret or credential files, when the command names the file | **Blocks** |
+| `git push --force` or `-f`, `git reset --hard`, `git clean -f`, `git branch -D` | **Blocks** |
 | Recursively delete the root, your home folder or the whole project (`rm -rf ~`, `find ~ -delete`, `rm -rf *`…) | **Blocks** |
-| Turn the seatbelt off, edit its rules or any agent's hook settings (reading them is fine) | **Blocks** |
-| `git push`, `npm publish`, `docker push`, deploys, `DROP TABLE` | **Asks you first** |
-| Send anything off the machine after the session has read a secret | **Asks you first** |
-| Run what it can't read: `eval`, `curl … \| sh`, a deleted path from a variable | **Asks you first** |
+| Edit the seatbelt's rules or the hook settings of Claude Code, Codex, Gemini CLI or Cursor, or run `ril seatbelt uninstall` (reading them is fine; deleting the whole `~/.ril` or `.claude` folder is not stopped) | **Blocks** |
+| `git push`, `npm publish`, `cargo publish`, `docker push`, `kubectl apply`, `terraform apply`, `wrangler deploy`, `wrangler pages deploy`, `fly deploy`, `vercel --prod`, and `DROP TABLE` or `TRUNCATE` on the command line | **Asks you first** |
+| Send anything off the machine after a secret read that your own rules allowed (the starter rules block the read; a script that reads a secret is not noticed) | **Asks you first** |
+| `eval`, `curl … \| sh`, or deleting a path held in a variable (`rm -rf "$DIR"`) | **Asks you first** |
 | Everything else (`ls`, `npm test`, `cargo build`, edits in your project…) | Allowed, and logged |
+
+Codex and Gemini CLI can't ask their person from a hook. Where the table says *Asks you first*, they
+block the call and tell the agent a person has to say yes.
 
 ## Your rules, in plain English
 
@@ -107,7 +119,7 @@ You shouldn't have to take our word for it, so here's how to check it yourself:
     | sandbox-exec -p '(version 1)(allow default)(deny network*)' ril seatbelt hook     # macOS
   ```
   On Linux: `unshare -rn ril seatbelt hook < event.json`.
-- **No telemetry, no account.** Everything stays in `~/.ril/seatbelt`.
+- **Works with the network off, no account.** Everything stays in `~/.ril/seatbelt`.
 - **Tamper-evident log.** Each line is hash-chained to the one before it. `ril seatbelt log` refuses a log that was edited.
 - **Checksummed releases.** `SHA256SUMS.txt` ships with every release, and the installer refuses a mismatched download.
 - **Fails closed.** If RIL can't read the event or its rules, it blocks the call. (If you delete the binary, the agent reports a hook error and carries on, so uninstall with `ril seatbelt uninstall`.)
@@ -115,9 +127,9 @@ You shouldn't have to take our word for it, so here's how to check it yourself:
   The engine is a free, closed binary.
 
 **Seatbelt, not a sandbox.** RIL reads commands for the files they touch, but it is not a shell: a file a
-program opens without naming it on the command line, or a name held entirely in a variable, isn't seen. Keystrokes typed into a running shell may only be
+program opens without naming it on the command line, or a name built from a variable, another command or joined strings, isn't seen. Keystrokes typed into a running shell may only be
 whole lines of plain characters; anything a shell treats specially is blocked, so a command can't be assembled
-out of sight. Real commands go through the agent's shell tool, which the rules check in full. It stops accidents and obvious mistakes,
+out of sight. Commands sent through the agent's shell tool are checked as written. It stops accidents and obvious mistakes,
 and it can be talked around by a determined attacker (for example, a script that reads a secret indirectly). Use it alongside
 your agent's permission prompts, not instead of them.
 
@@ -128,15 +140,12 @@ One set of rules for every agent. Each agent's tool calls are read as the same s
 
 | Agent | Install | Status |
 | --- | --- | --- |
-| Claude Code | `ril seatbelt install --agent claude-code` (`--global` for every project) | Verified in daily use |
-| Codex CLI | `ril seatbelt install --agent codex` (Codex asks you to trust the hook once) | Hook format matches Codex 0.172 (checked in its binary); checks every file a patch touches; not yet run in a live Codex session |
-| Gemini CLI | `ril seatbelt install --agent gemini` | Follows Gemini CLI 0.68's documented hook format; not yet run in a live Gemini session |
+| Claude Code | `ril seatbelt install --agent claude-code` (`--global` for every project) | Used on our own work |
+| Codex CLI | `ril seatbelt install --agent codex` | Checked offline on sample events (*ask* rules block); not yet run in a live Codex session |
+| Gemini CLI | `ril seatbelt install --agent gemini` | Not yet run in a live Gemini session |
 | Cursor | `ril seatbelt install --agent cursor` | Unverified: no real Cursor event recorded yet |
 | Any MCP client | `ril seatbelt install --agent mcp` | Not wired in yet: writes a gateway config that no client reads |
 | Your own agent | Python `pip install retvest-ril`, TypeScript in [sdks/ts](sdks/ts) | SDKs exist; not yet tested against a live model |
-
-Codex and Gemini CLI can't ask their person from a hook, so a rule that says *ask* blocks the call there
-and tells the agent a person has to say yes.
 
 `scripts/verify-agents.sh` (in the engine repository) runs each installed agent for real and checks
 that the seatbelt blocked it. Help us fill this table: run `ril seatbelt report` from any agent.
@@ -197,11 +206,10 @@ test treasurer-can-settle
 ```
 
 **What RIL verifies:**
-- ✅ State machine: safety invariants, deadlock freedom, liveness
+- ✅ State machine: safety invariants, deadlock checks, liveness
 - ✅ Promise: runtime obligation tracking with bounded deadlines
-- ✅ Law: fail-closed authorization at every tool call
+- ✅ Law: fail-closed authorization at every checked tool call
 - ✅ Proof: algebraic properties (forbid always denies)
-- ✅ All tests pass across 3 evaluators
 
 ---
 
@@ -235,12 +243,12 @@ ril lsp
 
 # 8. Run local interactive playground:
 node playground/server.mjs
-# Open http://localhost:3000
+# Open http://127.0.0.1:8787
 ```
 
 ---
 
-## Enterprise Packs (Pre-Built, Audited Governance)
+## Enterprise Packs (Pre-Built Governance)
 
 ```sh
 # Quorum settlement (2-of-3 approval, state machine verified)
@@ -287,12 +295,12 @@ def run_code(code: str):
 
 ### What RIL Proves (and How)
 
-✅ **Authorization laws are fail-closed:** Every `forbid` dominates; errors apply the rule (never weaken it)  
-✅ **State machines are deadlock-free:** BFS model checking explores all reachable states  
+✅ **Authorization laws are fail-closed:** Every `forbid` dominates; an erroring `forbid` or `ask` still applies, and an erroring `permit` does not  
+✅ **State machines are checked for deadlocks:** BFS model checking explores all reachable states  
 ✅ **Promises are deadline-bounded:** Runtime guard tracks `requires`/`ensures`/`invariant` and fires `on_breach`  
 ✅ **Proofs are verified:** `ril check` verifies `proof` blocks directly over their finite/boolean domain; `ril laws prove --emit-proofs <dir>` also emits `.tla`, `.lean`, and `.bend` proof artifacts for external verification  
-✅ **Receipts are tamper-evident:** Ed25519 signatures, offline verifiable, deterministic replay  
-✅ **Audit packs are re-derivable:** Cryptographically signed, mapped to EU AI Act / SOC 2 / ISO/IEC 42001  
+✅ **Seatbelt log is tamper-evident:** Hash-chained lines; `ril seatbelt log` refuses an edited log  
+✅ **Audit packs are re-derivable:** Mapped to EU AI Act / SOC 2 / ISO/IEC 42001, and signed when you give `--sign-key`  
 
 ### What RIL Does NOT Prove
 
@@ -305,20 +313,13 @@ def run_code(code: str):
 
 **Trust model:** RIL proves what it verifies, within stated bounds. Read [docs/RIL-SPEC-0.4.md](docs/RIL-SPEC-0.4.md) §9 for complete honest boundaries.
 
-**Verification:** Every RIL release includes SHA-256 checksums (`SHA256SUMS.txt`) and Ed25519-signed receipts. Conformance suite (`conformance/`) is the normative compatibility definition.
+**Verification:** Every RIL release includes SHA-256 checksums (`SHA256SUMS.txt`). Conformance suite (`conformance/`) is the normative compatibility definition.
 
 ---
 
 ## Performance
 
-Measured with `node benchmarks/bench.mjs` (30 iterations after 3 warmups, wall-clock including process start) on an Apple M5 Pro, 30 November 2026:
-
-- **`ril check examples/settlement.ril`** (full parse + BFS model check + proofs + inline tests): 13.9 ms median, 14.7 ms p95
-- **`ril check packs/quorum-settlement.ril`:** 13.8 ms median
-- **`ril codegen examples/settlement.ril --lang rust`:** 13.3 ms median
-- **`ril audit-pack examples/settlement.ril`:** 13.4 ms median
-
-Run `node benchmarks/bench.mjs` on your own hardware; see [benchmarks/README.md](benchmarks/README.md).
+`node benchmarks/bench.mjs` times `ril check`, `ril codegen` and `ril audit-pack`, process start included. Run it on your own hardware; see [benchmarks/README.md](benchmarks/README.md).
 
 ---
 
